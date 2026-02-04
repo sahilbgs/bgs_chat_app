@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0, viewport-fit=cover">
+  <title>Chat with @{{ other.username }}</title>
+  
+  <!-- PWA Metadata -->
+  <meta name="theme-color" content="#09090b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AuraNet">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="https://api.dicebear.com/7.x/avataaars/svg?seed=AuraNet">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css">
+
+  <style>
+    :root {
+      --bg-chat: #09090b;
+      --bg-header: rgba(24, 24, 27, 0.9);
+      --primary: #8b5cf6;
+      --bubble-me: #8b5cf6;
+      --bubble-them: #27272a;
+      --text: #fafafa;
+      --text-dim: #a1a1aa;
+      --online: #22c55e;
+      --offline: #71717a;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: var(--bg-chat);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      /* Prevents pull-to-refresh bounce which breaks PWA feel */
+      overscroll-behavior: none;
+    }
+
+    .header {
+      padding: 0.75rem 1rem;
+      /* env(safe-area-inset-top) is critical for PWA notch handling */
+      padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+      background: var(--bg-header);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid #27272a;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      z-index: 100;
+      flex-shrink: 0;
+    }
+    .back-btn { font-size: 1.25rem; color: var(--primary); text-decoration: none; display: flex; align-items: center; }
+    .user-pill { display: flex; align-items: center; gap: 0.75rem; }
+    .user-pill img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+    .user-pill .name { font-weight: 700; font-size: 1rem; }
+    .user-pill .status { font-size: 0.8rem; color: var(--online); display: flex; align-items: center; gap: 4px; transition: color 0.3s; }
+    .user-pill .status.is-offline { color: var(--text-dim); }
+    .status-dot { width: 6px; height: 6px; background: var(--online); border-radius: 50%; transition: background 0.3s; }
+    .status.is-offline .status-dot { background: var(--offline); }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      -webkit-overflow-scrolling: touch;
+      min-height: 0;
+    }
+
+    /* Hide scrollbar for cleaner app look on desktop if needed */
+    #messages::-webkit-scrollbar { width: 4px; }
+    #messages::-webkit-scrollbar-thumb { background: #27272a; border-radius: 10px; }
+
+    .bubble-wrapper { 
+      display: flex; 
+      flex-direction: column; 
+      max-width: 85%; 
+      animation: msgFade 0.2s ease-out;
+    }
+    @keyframes msgFade { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    .bubble-wrapper.me { align-self: flex-end; }
+    .bubble-wrapper.them { align-self: flex-start; }
+
+    .bubble {
+      padding: 0.75rem 1rem;
+      border-radius: 18px;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .me .bubble { background: var(--bubble-me); color: white; border-bottom-right-radius: 4px; }
+    .them .bubble { background: var(--bubble-them); color: white; border-bottom-left-radius: 4px; }
+    
+    .time { font-size: 0.7rem; color: var(--text-dim); margin-top: 4px; }
+    .me .time { align-self: flex-end; }
+
+    .footer {
+      padding: 0.75rem 1rem;
+      /* env(safe-area-inset-bottom) handles the home indicator bar on iOS */
+      padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+      background: var(--bg-header);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid #27272a;
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      flex-shrink: 0;
+      z-index: 100;
+    }
+
+    .input-box {
+      flex: 1;
+      background: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 24px;
+      padding: 0.65rem 1.25rem;
+      color: white;
+      outline: none;
+      font-size: 16px;
+      appearance: none;
+    }
+    .input-box:focus { border-color: var(--primary); }
+
+    .send-btn {
+      width: 40px;
+      height: 40px;
+      background: var(--primary);
+      border: none;
+      border-radius: 50%;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.1s;
+    }
+    .send-btn:active { transform: scale(0.9); }
+
+    @media (min-width: 768px) {
+      .header, #messages, .footer { 
+        max-width: 800px; 
+        margin: 0 auto; 
+        width: 100%; 
+        border-left: 1px solid #27272a; 
+        border-right: 1px solid #27272a; 
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <a href="/chat" class="back-btn"><i class="fa-solid fa-chevron-left"></i></a>
+    <div class="user-pill">
+      <img src="{{ other.avatar_url }}" onerror="this.src='https://api.dicebear.com/7.x/avataaars/svg?seed={{ other.username }}'">
+      <div>
+        <div class="name">@{{ other.username }}</div>
+        <div class="status" id="status-container">
+          <span class="status-dot"></span> 
+          <span id="status-text">Online</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="messages">
+    {% for m in messages %}
+      <div class="bubble-wrapper {{ 'me' if m.from_user_id == current_user.id else 'them' }}" data-id="{{ m.id }}">
+        <div class="bubble">{{ m.content }}</div>
+        <span class="time">{{ m.created_at.strftime('%I:%M %p') if m.created_at else '12:45 PM' }}</span>
+      </div>
+    {% endfor %}
+  </main>
+
+  <form class="footer" id="msgForm" method="POST">
+    <input class="input-box" name="content" id="contentInput" placeholder="Type a message..." autocomplete="off" required>
+    <button type="submit" class="send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+  </form>
+
+  <script>
+    // 1. Service Worker Registration for PWA support
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW registration failed:', err));
+        });
+    }
+
+    const msgList = document.getElementById('messages');
+    const contentInput = document.getElementById('contentInput');
+    const statusContainer = document.getElementById('status-container');
+    const statusText = document.getElementById('status-text');
+    let lastId = 0;
+
+    function updateLastId() {
+        const bubbles = document.querySelectorAll('.bubble-wrapper[data-id]');
+        if (bubbles.length > 0) {
+            const last = bubbles[bubbles.length - 1].dataset.id;
+            if (!last.startsWith('temp-')) {
+                lastId = parseInt(last);
+            }
+        }
+    }
+
+    function scrollBottom() {
+        msgList.scrollTop = msgList.scrollHeight;
+    }
+
+    function updateOnlineStatus(isOnline) {
+        if (isOnline) {
+            statusContainer.classList.remove('is-offline');
+            statusText.textContent = 'Online';
+        } else {
+            statusContainer.classList.add('is-offline');
+            statusText.textContent = 'Offline';
+        }
+    }
+
+    function appendMessage(m, isMe) {
+        if (document.querySelector(`.bubble-wrapper[data-id="${m.id}"]`)) return;
+
+        const wrap = document.createElement('div');
+        wrap.className = `bubble-wrapper ${isMe ? 'me' : 'them'}`;
+        wrap.dataset.id = m.id;
+        
+        const timeStr = m.createdAt || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        
+        wrap.innerHTML = `
+            <div class="bubble">${m.content}</div>
+            <span class="time">${timeStr}</span>
+        `;
+        
+        msgList.appendChild(wrap);
+        scrollBottom();
+        updateLastId();
+    }
+
+    updateLastId();
+    scrollBottom();
+
+    contentInput.addEventListener('focus', () => {
+        setTimeout(scrollBottom, 300);
+    });
+
+    document.getElementById('msgForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const val = contentInput.value.trim();
+        if(!val) return;
+
+        contentInput.value = '';
+
+        const tempId = `temp-${Date.now()}`;
+        const wrap = document.createElement('div');
+        wrap.className = 'bubble-wrapper me';
+        wrap.dataset.id = tempId;
+        wrap.innerHTML = `<div class="bubble">${val}</div><span class="time">Sending...</span>`;
+        msgList.appendChild(wrap);
+        scrollBottom();
+
+        try {
+            const response = await fetch(window.location.href, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ content: val })
+            });
+            const data = await response.json();
+
+            if (data.success && data.message) {
+                const tempBubble = document.querySelector(`.bubble-wrapper[data-id="${tempId}"]`);
+                if (tempBubble) {
+                    tempBubble.dataset.id = data.message.id;
+                    tempBubble.querySelector('.time').textContent = "Just now";
+                    updateLastId();
+                }
+            }
+        } catch (err) {
+            console.error("Failed to send:", err);
+            document.querySelector(`.bubble-wrapper[data-id="${tempId}"]`)?.remove();
+        }
+    });
+
+    async function poll() {
+        try {
+            const res = await fetch(`/chat/{{ other.id }}/poll?since=${lastId}`);
+            if (res.ok) {
+                const data = await res.json();
+                const messages = Array.isArray(data) ? data : (data.messages || []);
+                if (messages.length > 0) {
+                    messages.forEach(m => {
+                        const isMe = m.fromUserId === {{ current_user.id }};
+                        appendMessage(m, isMe);
+                    });
+                }
+                if (data.online !== undefined) {
+                    updateOnlineStatus(data.online);
+                }
+            }
+        } catch (e) {
+            console.error("Polling error:", e);
+        }
+        setTimeout(poll, 2000);
+    }
+
+    poll();
+  </script>
+</body>
+</html>

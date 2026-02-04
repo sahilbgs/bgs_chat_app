@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% block title %}Discover{% endblock %}
+
+{% block head %}
+<style>
+  .discover-container {
+    max-width: 700px;
+    margin: 20px auto;
+  }
+
+  /* Search Form */
+  .search-form {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+    padding: 20px;
+    background: #1a1a1a;
+    border-radius: 12px;
+    border: 1px solid #2a2a2a;
+  }
+  .search-form input {
+    flex-grow: 1;
+    background: #2a2a2a;
+    border: 1px solid #444;
+    color: #e0e0e0;
+    padding: 10px 15px;
+    border-radius: 8px;
+    font-size: 1rem;
+  }
+  .search-form input:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--primary);
+    border-color: var(--primary);
+  }
+  .search-form button {
+    background: var(--primary);
+    color: white;
+    font-weight: 600;
+    padding: 10px 20px;
+    border-radius: 8px;
+  }
+
+  /* User List */
+  .user-list-card {
+    background: #1e1e1e;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    padding: 0;
+    overflow: hidden;
+  }
+  .user-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px;
+    gap: 15px;
+    border-bottom: 1px solid #2a2a2a;
+    transition: background-color 0.2s ease;
+  }
+  .user-item:last-child {
+    border-bottom: none;
+  }
+  .user-item:hover {
+      background-color: #252525;
+  }
+
+  .user-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+  .user-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background-color: #333;
+    object-fit: cover;
+  }
+  .user-info a {
+      text-decoration: none;
+      color: inherit;
+      font-weight: 600;
+  }
+   .user-info a:hover {
+       text-decoration: underline;
+   }
+
+  /* Follow/Unfollow Buttons */
+  .follow-btn {
+      background: var(--primary);
+      color: white;
+      font-weight: 600;
+      padding: 8px 18px;
+      border-radius: 8px;
+  }
+  .unfollow-btn {
+      background: #444;
+      color: #e0e0e0;
+      font-weight: 600;
+      padding: 8px 18px;
+      border-radius: 8px;
+  }
+
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="discover-container">
+  <h2>Discover Users</h2>
+  <form method="get" class="search-form">
+    <input name="q" placeholder="Search by username..." value="{{ q or '' }}">
+    <button type="submit">Search</button>
+  </form>
+
+  <div class="user-list-card">
+    {% for u in users %}
+      <div class="user-item">
+        <div class="user-info">
+          <img src="{{ u.avatar_url or url_for('static', filename='images/default-avatar.png') }}" alt="Avatar of {{ u.username }}" class="user-avatar" onerror="this.src='{{ url_for('static', filename='images/default-avatar.png') }}'">
+          <a href="{{ url_for('user_profile', username=u.username) }}">@{{ u.username }}</a>
+        </div>
+        
+        <form method="post" action="{{ url_for('follow', user_id=u.id) }}">
+          {% if u.id in following_ids %}
+            <button type="submit" class="unfollow-btn">Unfollow</button>
+          {% else %}
+            <button type="submit" class="follow-btn">Follow</button>
+          {% endif %}
+        </form>
+      </div>
+    {% else %}
+      <div style="padding: 20px; text-align: center; color: #a0a0a0;">
+        {% if q %}
+          No users found for "{{ q }}".
+        {% else %}
+          No other users to show.
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

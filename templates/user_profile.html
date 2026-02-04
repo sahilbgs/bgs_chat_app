@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% block title %}@{{ user.username }}{% endblock %}
+
+{% block head %}
+<style>
+  .profile-container {
+    max-width: 700px;
+    margin: 20px auto;
+    padding: 0 15px;
+  }
+  .profile-header {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    margin-bottom: 30px;
+  }
+  .profile-avatar {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background-color: #333;
+    object-fit: cover;
+    border: 3px solid #444;
+  }
+  .profile-info h1 {
+    margin: 0 0 5px 0;
+    font-size: 1.8rem;
+    color: #fff;
+  }
+  .profile-info p {
+    margin: 0;
+    color: #a0a0a0;
+  }
+  .profile-actions {
+    margin-top: 15px;
+    display: flex;
+    gap: 10px;
+  }
+  .follow-btn {
+      background: var(--primary);
+      color: #fff;
+      padding: 8px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+  }
+  .unfollow-btn {
+      background: #444;
+      color: #e0e0e0;
+      padding: 8px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid #555;
+  }
+  .profile-stats {
+    display: flex;
+    gap: 30px;
+    padding: 15px 0;
+    border-top: 1px solid #2a2a2a;
+    border-bottom: 1px solid #2a2a2a;
+    margin-bottom: 30px;
+  }
+  .stat {
+    cursor: pointer;
+    text-align: center;
+    transition: color 0.2s ease;
+  }
+  .stat:hover {
+      color: #fff;
+  }
+  .stat-count {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #fff;
+  }
+  .stat-label {
+    font-size: 0.9rem;
+    color: #a0a0a0;
+  }
+  .posts-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .post-item {
+    aspect-ratio: 1 / 1;
+    background-color: #1e1e1e;
+    border: 1px solid #2a2a2a;
+    border-radius: 8px;
+    padding: 10px;
+    overflow: hidden;
+  }
+
+  /* --- NEW STYLES for User Lists --- */
+  .user-list-container {
+    display: none; /* Hidden by default */
+    margin-bottom: 30px;
+  }
+  .user-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 15px;
+  }
+  .user-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px;
+    background: #1e1e1e;
+    border: 1px solid #2a2a2a;
+    border-radius: 10px;
+  }
+  .user-item-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .user-item-info .avatar-sm {
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      background-color: #333;
+      object-fit: cover;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-container">
+
+  <div class="profile-header">
+    <img src="{{ user.avatar_url or url_for('static', filename='images/default-avatar.png') }}" alt="Avatar" class="profile-avatar" onerror="this.src='{{ url_for('static', filename='images/default-avatar.png') }}'">
+    <div class="profile-info">
+      <h1>@{{ user.username }}</h1>
+      <p>{{ user.bio or 'No bio yet.' }}</p>
+      <div class="profile-actions">
+        <form method="post" action="{{ url_for('follow', user_id=user.id) }}">
+          {% if is_following %}
+            <button type="submit" class="unfollow-btn">Unfollow</button>
+          {% else %}
+            <button type="submit" class="follow-btn">Follow</button>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="profile-stats">
+    <div class="stat">
+      <div class="stat-count">{{ posts|length }}</div>
+      <div class="stat-label">Posts</div>
+    </div>
+    <div class="stat" id="followers-toggle">
+      <div class="stat-count">{{ followers_count }}</div>
+      <div class="stat-label">Followers</div>
+    </div>
+    <div class="stat" id="following-toggle">
+      <div class="stat-count">{{ following_count }}</div>
+      <div class="stat-label">Following</div>
+    </div>
+  </div>
+
+  <!-- NEW: Followers List -->
+  <div class="user-list-container" id="followers-list">
+    <h3>Followers</h3>
+    <div class="user-list card">
+      {% for u in followers_list %}
+        <div class="user-item">
+          <div class="user-item-info">
+              <img src="{{ u.avatar_url or url_for('static', filename='images/default-avatar.png') }}" class="avatar-sm" onerror="this.src='{{ url_for('static', filename='images/default-avatar.png') }}'">
+              <a href="{{ url_for('user_profile', username=u.username) }}" style="text-decoration: none; color: inherit;">
+                <span>@{{ u.username }}</span>
+              </a>
+          </div>
+        </div>
+      {% else %}
+        <div>This user has no followers yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- NEW: Following List -->
+  <div class="user-list-container" id="following-list">
+    <h3>Following</h3>
+    <div class="user-list card">
+      {% for u in following_list %}
+        <div class="user-item">
+            <div class="user-item-info">
+                <img src="{{ u.avatar_url or url_for('static', filename='images/default-avatar.png') }}" class="avatar-sm" onerror="this.src='{{ url_for('static', filename='images/default-avatar.png') }}'">
+                <a href="{{ url_for('user_profile', username=u.username) }}" style="text-decoration: none; color: inherit;">
+                  <span>@{{ u.username }}</span>
+                </a>
+            </div>
+        </div>
+      {% else %}
+        <div>This user isn't following anyone yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <h3>Posts by @{{ user.username }}</h3>
+  <div class="posts-grid">
+    {% for p in posts %}
+      <div class="post-item">
+        {{ p.content }}
+      </div>
+    {% else %}
+      <p style="grid-column: 1 / -1; color: #a0a0a0;">This user hasn't posted anything yet.</p>
+    {% endfor %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const followersToggle = document.getElementById('followers-toggle');
+    const followingToggle = document.getElementById('following-toggle');
+    const followersList = document.getElementById('followers-list');
+    const followingList = document.getElementById('following-list');
+    
+    followersToggle.addEventListener('click', () => {
+        const isHidden = followersList.style.display === 'none' || followersList.style.display === '';
+        followersList.style.display = isHidden ? 'block' : 'none';
+        followingList.style.display = 'none'; // Hide the other list
+    });
+
+    followingToggle.addEventListener('click', () => {
+        const isHidden = followingList.style.display === 'none' || followingList.style.display === '';
+        followingList.style.display = isHidden ? 'block' : 'none';
+        followersList.style.display = 'none'; // Hide the other list
+    });
+});
+</script>
+{% endblock %}
+

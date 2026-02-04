@@ -1,0 +1,335 @@
+{% extends 'base.html' %}
+{% block title %}Home / AuraNet{% endblock %}
+
+{% block head %}
+<style>
+    .composer {
+        display: flex;
+        gap: 1rem;
+    }
+    .composer img {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: var(--bg-elevated);
+    }
+    .post-card {
+        padding: 0;
+        overflow: hidden;
+    }
+    .post-inner { padding: 1.25rem; }
+    .post-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 0.75rem;
+    }
+    .post-user {
+        display: flex;
+        gap: 0.75rem;
+        text-decoration: none;
+        color: inherit;
+    }
+    .post-user img {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: var(--bg-elevated);
+    }
+    .post-user-info { display: flex; flex-direction: column; }
+    .post-display-name { font-weight: 700; font-size: 1rem; }
+    .post-username { color: var(--text-dim); font-size: 0.85rem; }
+    
+    .post-text {
+        font-size: 1.05rem;
+        line-height: 1.6;
+        white-space: pre-wrap;
+        color: #e4e4e7;
+        margin-bottom: 0.5rem;
+    }
+    
+    .post-footer {
+        display: flex;
+        gap: 1.5rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--border);
+        margin-top: 1rem;
+    }
+    .action-btn {
+        background: none;
+        border: none;
+        color: var(--text-dim);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        padding: 6px 10px;
+        border-radius: 8px;
+    }
+    .action-btn:hover { 
+        color: var(--primary); 
+        background: var(--primary-muted); 
+    }
+    
+    /* Heart Red Styling */
+    .action-btn.liked { 
+        color: #f43f5e !important; 
+    }
+    .action-btn.liked:hover { 
+        background: rgba(244, 63, 94, 0.1); 
+    }
+
+    /* Comments Section Styling */
+    .comments-drawer {
+        background: rgba(0, 0, 0, 0.15);
+        border-top: 1px solid var(--border);
+        padding: 1rem;
+        display: none; 
+    }
+    
+    .comment-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        max-height: 300px;
+        overflow-y: auto;
+        margin-bottom: 1rem;
+    }
+
+    .comment-item {
+        font-size: 0.9rem;
+        padding: 0.5rem;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.03);
+    }
+
+    .comment-author {
+        font-weight: 700;
+        color: var(--primary);
+        margin-right: 0.5rem;
+        text-decoration: none;
+    }
+
+    .comment-text {
+        color: var(--text-main);
+        line-height: 1.4;
+    }
+
+    .no-comments {
+        color: var(--text-dim);
+        font-style: italic;
+        font-size: 0.85rem;
+        text-align: center;
+        padding: 0.5rem;
+    }
+    
+    .toast-refresh {
+        position: fixed;
+        top: 80px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--primary);
+        padding: 0.6rem 1.5rem;
+        border-radius: 24px;
+        font-weight: 600;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+        cursor: pointer;
+        display: none;
+        z-index: 1100;
+        animation: slideInDown 0.3s ease;
+    }
+
+    @keyframes slideInDown {
+        from { transform: translate(-50%, -20px); opacity: 0; }
+        to { transform: translate(-50%, 0); opacity: 1; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="toast-refresh" class="toast-refresh" onclick="location.reload()">
+    <i class="fa-solid fa-arrow-rotate-right"></i> New posts available!
+</div>
+
+<div class="card">
+    <div class="composer">
+        <img src="{{ current_user.avatar_url or url_for('static', filename='images/default-avatar.png') }}" onerror="this.src='https://api.dicebear.com/7.x/avataaars/svg?seed={{ current_user.username }}'">
+        <form action="/post" method="POST" style="flex:1">
+            <textarea name="content" placeholder="What's happening?" rows="3" required></textarea>
+            <div style="display:flex; justify-content:flex-end; margin-top:0.75rem">
+                <button type="submit" class="btn btn-primary">Post</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="posts-container">
+    {% for p, u, like_count, comment_count, user_has_liked in posts_with_stats %}
+    <article class="card post-card" data-post-id="{{ p.id }}">
+        <div class="post-inner">
+            <div class="post-header">
+                <a href="{{ url_for('user_profile', username=u.username) }}" class="post-user">
+                    <img src="{{ u.avatar_url or url_for('static', filename='images/default-avatar.png') }}" onerror="this.src='https://api.dicebear.com/7.x/avataaars/svg?seed={{ u.username }}'">
+                    <div class="post-user-info">
+                        <span class="post-display-name">@{{ u.username }}</span>
+                        <span class="post-username">Just now</span>
+                    </div>
+                </a>
+                {% if p.user_id == current_user.id %}
+                    <form method="post" action="/post/{{ p.id }}/delete" onsubmit="return confirm('Delete this post?');">
+                      <button type="submit" style="background:none; border:none; color:var(--text-dim); font-size:1.2rem; cursor:pointer;">&times;</button>
+                    </form>
+                {% endif %}
+            </div>
+            <div class="post-text">{{ p.content }}</div>
+            <div class="post-footer">
+                <form class="like-form" action="{{ url_for('like_post', post_id=p.id) }}" method="POST">
+                    <button type="submit" class="action-btn like-btn {{ 'liked' if user_has_liked }}">
+                        <i class="fa-{{ 'solid' if user_has_liked else 'regular' }} fa-heart"></i>
+                        <span class="count">{{ like_count }}</span>
+                    </button>
+                </form>
+                <button class="action-btn comment-toggle">
+                    <i class="fa-regular fa-comment"></i>
+                    <span class="count">{{ comment_count }}</span>
+                </button>
+                <button class="action-btn"><i class="fa-regular fa-share-from-square"></i></button>
+            </div>
+        </div>
+        
+        <div class="comments-drawer">
+            <div class="comment-list">
+                <div class="no-comments">Loading comments...</div>
+            </div>
+            <form class="comment-form" action="{{ url_for('add_comment', post_id=p.id) }}" method="POST" style="display:flex; gap:0.5rem; margin-top:0.75rem">
+                <input name="content" placeholder="Write a comment..." style="flex:1; padding: 0.5rem 1rem" required>
+                <button type="submit" class="btn btn-primary" style="padding: 0.5rem 1rem">Reply</button>
+            </form>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // --- AJAX LIKES ---
+    document.querySelectorAll('.like-form').forEach(form => {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = form.querySelector('.like-btn');
+            const icon = btn.querySelector('i');
+            const countLabel = btn.querySelector('.count');
+            
+            // Optimistic UI update
+            const wasLiked = btn.classList.contains('liked');
+            const currentCount = parseInt(countLabel.textContent);
+            
+            btn.classList.toggle('liked');
+            icon.className = !wasLiked ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+            countLabel.textContent = wasLiked ? Math.max(0, currentCount - 1) : currentCount + 1;
+
+            try {
+                const res = await fetch(form.action, { 
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    // Sync with real server data
+                    countLabel.textContent = data.likes_count;
+                    btn.classList.toggle('liked', data.is_liked);
+                    icon.className = data.is_liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+                }
+            } catch (err) {
+                console.error("Like failed", err);
+                // Revert UI on error
+                btn.classList.toggle('liked', wasLiked);
+                icon.className = wasLiked ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+                countLabel.textContent = currentCount;
+            }
+        });
+    });
+
+    // --- COMMENTS DRAWER & FETCHING ---
+    document.querySelectorAll('.comment-toggle').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const card = btn.closest('.post-card');
+            const drawer = card.querySelector('.comments-drawer');
+            const postId = card.dataset.postId;
+            const list = drawer.querySelector('.comment-list');
+
+            const isOpening = drawer.style.display !== 'block';
+            drawer.style.display = isOpening ? 'block' : 'none';
+
+            if (isOpening) {
+                list.innerHTML = '<div class="no-comments">Loading...</div>';
+                try {
+                    const res = await fetch(`/post/${postId}/comments`);
+                    const comments = await res.json();
+                    
+                    if (Array.isArray(comments) && comments.length > 0) {
+                        list.innerHTML = comments.map(c => `
+                            <div class="comment-item">
+                                <span class="comment-author">@${c.author}</span>
+                                <span class="comment-text">${c.content}</span>
+                            </div>
+                        `).join('');
+                    } else {
+                        list.innerHTML = '<div class="no-comments">No comments yet.</div>';
+                    }
+                } catch (err) {
+                    list.innerHTML = '<div class="no-comments">Could not load comments.</div>';
+                }
+            }
+        });
+    });
+
+    // --- AJAX COMMENT SUBMISSION ---
+    document.querySelectorAll('.comment-form').forEach(form => {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const card = form.closest('.post-card');
+            const list = card.querySelector('.comment-list');
+            const countLabel = card.querySelector('.comment-toggle .count');
+            const input = form.querySelector('input');
+            
+            const formData = new FormData(form);
+            const content = input.value.trim();
+            if (!content) return;
+
+            try {
+                const res = await fetch(form.action, {
+                    method: 'POST',
+                    body: new URLSearchParams(formData)
+                });
+                
+                if (res.ok) {
+                    if (list.querySelector('.no-comments')) list.innerHTML = '';
+                    
+                    const newComment = document.createElement('div');
+                    newComment.className = 'comment-item';
+                    newComment.innerHTML = `
+                        <span class="comment-author">@{{ current_user.username }}</span>
+                        <span class="comment-text">${content}</span>
+                    `;
+                    list.appendChild(newComment);
+                    
+                    countLabel.textContent = parseInt(countLabel.textContent) + 1;
+                    input.value = '';
+                    list.scrollTop = list.scrollHeight;
+                }
+            } catch (err) {
+                console.error("Comment failed", err);
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

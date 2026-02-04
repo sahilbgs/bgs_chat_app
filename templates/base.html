@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0, viewport-fit=cover">
+    <title>{% block title %}AuraNet{% endblock %}</title>
+
+    <!-- PWA Meta Tags -->
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#09090b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="/static/images/icon-192x192.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-base: #09090b;
+            --bg-surface: #18181b;
+            --bg-elevated: #27272a;
+            --primary: #8b5cf6;
+            --primary-muted: rgba(139, 92, 246, 0.15);
+            --text-main: #fafafa;
+            --text-dim: #a1a1aa;
+            --border: #27272a;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            background: var(--bg-base);
+            color: var(--text-main);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Desktop Header */
+        .desktop-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+            padding: 0 2rem;
+            background: rgba(9, 9, 11, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+        }
+
+        .brand {
+            font-weight: 800;
+            font-size: 1.5rem;
+            background: linear-gradient(to right, var(--primary), #d946ef);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-decoration: none;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .nav-link {
+            color: var(--text-dim);
+            text-decoration: none;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-sm);
+            transition: all 0.2s;
+            font-size: 1.2rem;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--primary);
+            background: var(--primary-muted);
+        }
+
+        /* Mobile Bottom Nav */
+        .mobile-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            padding-bottom: env(safe-area-inset-bottom);
+            background: rgba(24, 24, 27, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid var(--border);
+            z-index: 1000;
+            padding-left: 1rem;
+            padding-right: 1rem;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        /* Shared Components */
+        .container {
+            max-width: 640px;
+            margin: 80px auto 100px;
+            padding: 0 1rem;
+        }
+
+        .card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 1.5rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.6rem 1.25rem;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            gap: 0.5rem;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn-secondary { background: var(--bg-elevated); color: var(--text-main); }
+
+        input, textarea {
+            width: 100%;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 0.75rem 1rem;
+            color: var(--text-main);
+            outline: none;
+            font-size: 16px; /* 16px prevents zoom on mobile */
+            transition: border-color 0.2s;
+        }
+
+        input:focus { border-color: var(--primary); }
+
+        .flash {
+            list-style: none;
+            padding: 0;
+            margin-bottom: 1rem;
+        }
+
+        .flash-item {
+            padding: 1rem;
+            border-radius: var(--radius-md);
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .flash-success { background: rgba(34, 197, 94, 0.1); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.2); }
+        .flash-error { background: rgba(239, 68, 68, 0.1); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.2); }
+
+        @media (max-width: 640px) {
+            .desktop-nav .nav-links { display: none; }
+            .mobile-nav { display: flex; }
+            .container { margin-top: 70px; }
+        }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <nav class="desktop-nav">
+        <a href="/" class="brand">AuraNet</a>
+        <div class="nav-links">
+            {% if current_user.is_authenticated %}
+                <a href="/" class="nav-link"><i class="fa-solid fa-house"></i></a>
+                <a href="/notifications" class="nav-link"><i class="fa-solid fa-bell"></i></a>
+                <a href="/discover" class="nav-link"><i class="fa-solid fa-compass"></i></a>
+                <a href="/chat" class="nav-link"><i class="fa-solid fa-message"></i></a>
+                <a href="/profile" class="nav-link"><i class="fa-solid fa-circle-user"></i></a>
+                <a href="/logout" class="nav-link"><i class="fa-solid fa-right-from-bracket"></i></a>
+            {% else %}
+                <a href="/login" class="btn btn-secondary">Login</a>
+                <a href="/register" class="btn btn-primary">Join</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <nav class="mobile-nav">
+        {% if current_user.is_authenticated %}
+            <a href="/" class="nav-link"><i class="fa-solid fa-house"></i></a>
+            <a href="/discover" class="nav-link"><i class="fa-solid fa-magnifying-glass"></i></a>
+            <a href="/notifications" class="nav-link"><i class="fa-solid fa-bell"></i></a>
+            <a href="/chat" class="nav-link"><i class="fa-solid fa-message"></i></a>
+            <a href="/profile" class="nav-link"><i class="fa-solid fa-user"></i></a>
+        {% endif %}
+    </nav>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash">
+                    {% for category, message in messages %}
+                        <div class="flash-item flash-{{ category or 'success' }}">
+                            <i class="fa-solid {{ 'fa-circle-check' if category != 'error' else 'fa-circle-exclamation' }}"></i>
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="/static/app.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

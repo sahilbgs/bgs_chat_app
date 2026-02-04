@@ -1,0 +1,43 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}User Dashboard - Admin{% endblock %}
+
+{% block content %}
+<h2>All Users</h2>
+<div class="table-responsive">
+    <table class="table table-striped table-hover">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Followers</th>
+                <th>Following</th>
+                <th>Last Login IP</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for user in users %}
+            <tr>
+                <td>{{ user.id }}</td>
+                <td>
+                    {% if user.is_admin %}<strong>{{ user.username }} (Admin)</strong>{% else %}{{ user.username }}{% endif %}
+                </td>
+                <td>{{ user.email }}</td>
+                <td>{{ user_stats[user.id]['followers'] }}</td>
+                <td>{{ user_stats[user.id]['following'] }}</td>
+                <td>{{ user.last_login_ip or 'N/A' }}</td>
+                <td>
+                    <a href="{{ url_for('admin_user_detail', user_id=user.id) }}" class="btn btn-primary btn-sm">View Details</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7">No users found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

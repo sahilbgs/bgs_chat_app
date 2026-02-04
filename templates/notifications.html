@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+{% block title %}Notifications{% endblock %}
+
+{% block head %}
+<style>
+    .notifications-container {
+        max-width: 700px;
+        margin: 0 auto;
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .notifications-header {
+        padding: 16px 20px;
+        font-size: 1.2rem;
+        font-weight: 600;
+        border-bottom: 1px solid var(--border);
+    }
+    .notification-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .notification-item {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 15px 20px;
+        border-bottom: 1px solid var(--border);
+        transition: background-color 0.2s ease;
+    }
+    .notification-item:last-child {
+        border-bottom: none;
+    }
+    .notification-item:hover {
+        background-color: rgba(255, 255, 255, 0.03);
+    }
+    .notification-link-content {
+        text-decoration: none;
+        color: inherit;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        flex-grow: 1;
+    }
+    .notification-icon {
+        font-size: 1.5rem;
+        width: 40px;
+        text-align: center;
+    }
+    .notification-icon .fa-heart { color: #ff5555; }
+    .notification-icon .fa-comment-dots { color: #58a6ff; }
+    .notification-icon .fa-user-plus { color: #4caf50; }
+
+    .notification-content {
+        flex-grow: 1;
+        font-size: 0.95rem;
+        line-height: 1.4;
+    }
+    .actor-name {
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    .notification-text {
+        color: var(--text-secondary);
+    }
+    .comment-preview {
+        display: block;
+        background-color: #2a2a2a;
+        padding: 8px 12px;
+        border-radius: 8px;
+        margin-top: 8px;
+        font-style: italic;
+        color: #ccc;
+    }
+    .notification-time {
+        font-size: 0.8rem;
+        color: #777;
+        margin-top: 4px;
+    }
+    .no-notifications {
+        padding: 40px 20px;
+        text-align: center;
+        color: var(--text-secondary);
+    }
+    
+    /* --- NEW STYLES FOR BUTTONS --- */
+    .notification-action {
+        flex-shrink: 0; /* Prevents button from shrinking */
+    }
+    .follow-btn, .following-btn {
+        padding: 6px 14px;
+        border-radius: 20px;
+        border: 1px solid;
+        background-color: transparent;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+    }
+    .follow-btn {
+        background-color: #FFFFFF;
+        border-color: #FFFFFF;
+        color: #000000;
+    }
+    .follow-btn:hover {
+        background-color: #e7e7e7;
+    }
+    .following-btn {
+        background-color: transparent;
+        border-color: var(--border, #444);
+        color: var(--text-primary, #fff);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="notifications-container">
+    <div class="notifications-header">
+        Notifications
+    </div>
+    <ul class="notification-list">
+        {% for notif in notifications %}
+            <li class="notification-item">
+                {# Part 1: Linkable content (icon, text, time) #}
+                <a href="{{ url_for('user_profile', username=notif.actor.username) }}" class="notification-link-content">
+                    <div class="notification-icon">
+                        {% if notif.type == 'like' %}
+                            <i class="fa-solid fa-heart"></i>
+                        {% elif notif.type == 'comment' %}
+                            <i class="fa-solid fa-comment-dots"></i>
+                        {% elif notif.type == 'follow' %}
+                            <i class="fa-solid fa-user-plus"></i>
+                        {% endif %}
+                    </div>
+                    <div class="notification-content">
+                        <span class="actor-name">@{{ notif.actor.username }}</span>
+                        <span class="notification-text">
+                            {% if notif.type == 'like' %}
+                                liked your post.
+                            {% elif notif.type == 'comment' %}
+                                commented on your post:
+                            {% elif notif.type == 'follow' %}
+                                started following you.
+                            {% endif %}
+                        </span>
+                        {% if notif.type == 'comment' and notif.content_preview %}
+                            <span class="comment-preview">"{{ notif.content_preview }}"</span>
+                        {% endif %}
+                        <div class="notification-time">
+                           {{ notif.created_at.strftime('%b %d, %Y at %I:%M %p') }}
+                        </div>
+                    </div>
+                </a>
+
+                {# Part 2: Action button (only for 'follow' notifications) #}
+                {% if notif.type == 'follow' %}
+                    <div class="notification-action">
+                        <form action="{{ url_for('follow', user_id=notif.actor_id) }}" method="POST">
+                            {% if notif.actor_id in following_ids %}
+                                <button type="submit" class="following-btn">Following</button>
+                            {% else %}
+                                <button type="submit" class="follow-btn">Follow Back</button>
+                            {% endif %}
+                        </form>
+                    </div>
+                {% endif %}
+            </li>
+        {% else %}
+            <li class="no-notifications">
+                You have no new notifications.
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}

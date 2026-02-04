@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Login{% endblock %}
+{% block content %}
+  <h2>Login</h2>
+  <form method="post" style="display:grid;gap:12px;">
+    <input name="email" type="email" placeholder="Email" required>
+    <input name="password" type="password" placeholder="Password" required>
+    <label style="display:flex; align-items:center; gap:8px; justify-content:flex-start;">
+      <input type="checkbox" name="remember" style="width:auto;"> Remember me
+    </label>
+    <button type="submit">Login</button>
+  </form>
+{% endblock %}
